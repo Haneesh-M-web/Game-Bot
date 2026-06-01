@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eco-Vacuum Challenge - AI Smart Cleaning Game</title>
+  <meta name="description" content="A strategy-driven, eco-friendly learning game. Manage a smart vacuum robot using Manual controls or customized AI algorithms.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Game Header -->
+  <header>
+    <div class="logo-section">
+      <h1><span>♻</span> ECO-VACUUM CHALLENGE</h1>
+      <p>Strategy-driven, AI-enabled Sustainability Simulator</p>
+    </div>
+    <div class="header-controls">
+      <button class="btn-secondary" id="help-btn">❓ How to Play</button>
+      <button class="btn-secondary" id="level-select-btn">🗺 Levels</button>
+      <button class="btn-secondary" id="mute-btn">🔊 Mute</button>
+      <button class="btn-primary" id="restart-btn" style="box-shadow: none; font-size: 0.9rem; padding: 8px 16px;">🔄 Restart</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="main-layout">
+    
+    <!-- Left: Canvas Area & Level Info -->
+    <section class="canvas-container">
+      <div class="level-info-bar glass-panel">
+        <div>
+          <span class="stat-label">Current Level</span>
+          <div class="level-name" id="current-level-name">Level 1: Cozy Living Room</div>
+        </div>
+        <div>
+          <span class="stat-label">Eco-Score</span>
+          <div class="level-name" style="color: var(--color-accent); font-family: var(--font-mono); font-weight: 700; font-size: 1.2rem;" id="hud-score">0</div>
+        </div>
+      </div>
+      
+      <div class="canvas-wrapper glass-panel">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div class="canvas-overlay-alert" id="hud-alert">🔋 BATTERY CRITICALLY LOW!</div>
+      </div>
+    </section>
+
+    <!-- Right: Control Dashboard Panels -->
+    <section class="dashboard-container">
+      
+      <!-- Tabs Navigation -->
+      <nav class="tabs-header">
+        <button class="tab-btn active" data-tab="status-tab">📊 Status</button>
+        <button class="tab-btn" data-tab="ai-tab">🧠 AI Brain</button>
+        <button class="tab-btn" data-tab="shop-tab">🛒 Shop</button>
+      </nav>
+
+      <!-- Status Tab Content -->
+      <article class="tab-content active glass-panel" id="status-tab" style="padding: 20px;">
+        <div class="panel-section">
+          <h3 class="panel-title">CONTROL MODE</h3>
+          <div class="mode-toggle-group">
+            <button class="mode-btn active manual" id="mode-manual-btn">🎮 Keyboard</button>
+            <button class="mode-btn ai" id="mode-ai-btn">🤖 AI Auto</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="panel-title">LIVE STATISTICS</h3>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span class="stat-label">Eco-Points</span>
+              <span class="stat-value" id="hud-points" style="color: var(--color-accent);">120</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Cleaned Ratio</span>
+              <span class="stat-value" id="hud-progress">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="panel-title">BATTERY GAUGE <span id="txt-battery-pct">100%</span></h3>
+          <div class="gauge-container">
+            <div class="gauge-fill battery" id="bar-battery" style="width: 100%;"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted);">
+            <span id="txt-battery-status">Status: Discharging</span>
+            <span>Drain Rate: 0.1%/s</span>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="panel-title">CARGO HOLD <span id="txt-cargo-count">0/5</span></h3>
+          <div class="gauge-container">
+            <div class="gauge-fill cargo" id="bar-cargo" style="width: 0%;"></div>
+          </div>
+          <div style="font-size: 0.75rem; color: var(--text-muted);">
+            Items: <span id="txt-cargo-items" style="color: var(--text-secondary);">Empty</span>
+          </div>
+        </div>
+
+        <div class="panel-section" id="target-info-section" style="background: hsla(222, 47%, 5%, 0.3); border-radius: var(--border-radius-md); padding: 12px; border: 1px solid var(--panel-border);">
+          <span class="stat-label">Current Action/Target</span>
+          <div style="font-size: 0.9rem; font-weight: 600; margin-top: 4px; display: flex; align-items: center; gap: 8px;">
+            <span id="target-icon" style="font-size: 1.1rem;">🎮</span>
+            <span id="target-desc">Drive vacuum with Arrow/WASD keys to pick up waste!</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- AI Adjuster Tab Content -->
+      <article class="tab-content glass-panel" id="ai-tab" style="padding: 20px;">
+        <div class="panel-section">
+          <h3 class="panel-title">HEURISTIC PRIORITY WEIGHTS</h3>
+          <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px;">
+            Adjust weights below to change the AI vacuum's decision-making formulas in real-time.
+          </p>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <span>🔋 Battery Conservation</span>
+              <span class="val" id="val-w-battery">4</span>
+            </div>
+            <input type="range" class="battery-slider" id="slide-w-battery" min="0" max="10" step="1" value="4">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <span>🧹 Suction Priority</span>
+              <span class="val" id="val-w-clean">5</span>
+            </div>
+            <input type="range" class="clean-slider" id="slide-w-clean" min="1" max="10" step="1" value="5">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <span>♻ Sorting Urgency</span>
+              <span class="val" id="val-w-sort">5</span>
+            </div>
+            <input type="range" class="sort-slider" id="slide-w-sort" min="0" max="10" step="1" value="5">
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 class="panel-title">VISUALIZATIONS</h3>
+          
+          <div class="switch-row" style="margin-bottom: 10px;">
+            <span>Show Planned Path Trajectory</span>
+            <label class="switch">
+              <input type="checkbox" id="chk-show-path" checked>
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <span>Show AI Thinking (Search Frontier)</span>
+            <label class="switch">
+              <input type="checkbox" id="chk-show-frontier" checked>
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-section" style="background: hsla(222, 47%, 5%, 0.3); border-radius: var(--border-radius-md); padding: 12px; border: 1px solid var(--panel-border); font-family: var(--font-mono); font-size: 0.75rem; display: flex; flex-direction: column; gap: 6px;">
+          <div style="font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--panel-border); padding-bottom: 4px; margin-bottom: 2px;">AI STATE & METRICS</div>
+          <div>Decision Matrix values:</div>
+          <div style="padding-left: 8px;" id="ai-decision-log">
+            • Target: Idle<br>
+            • Cost-benefit score: 0
+          </div>
+          <div style="margin-top: 4px; display: flex; justify-content: space-between; color: var(--text-muted);">
+            <span>A* Nodes Evaluated: <strong id="lbl-nodes-eval" style="color: var(--text-primary);">0</strong></span>
+            <span>Path Length: <strong id="lbl-path-len" style="color: var(--text-primary);">0</strong></span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Shop Tab Content -->
+      <article class="tab-content glass-panel" id="shop-tab" style="padding: 20px;">
+        <div class="panel-section">
+          <h3 class="panel-title">ECO-UPGRADES</h3>
+          <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px;">
+            Spend Eco-Points earned by recycling correctly to upgrade your vacuum's capabilities.
+          </p>
+
+          <div class="upgrade-list">
+            <!-- Upgrade 1: Battery -->
+            <div class="upgrade-card">
+              <div class="upgrade-details">
+                <div class="upgrade-name">🔋 Max Battery Capacity <span class="lvl" id="lvl-battery">Lvl 1</span></div>
+                <div class="upgrade-desc">Increases energy capacity. Current: <span id="val-battery-cur">100</span> units.</div>
+              </div>
+              <button class="btn-buy" id="buy-battery">Upgrade <span class="price">💰 40</span></button>
+            </div>
+
+            <!-- Upgrade 2: Suction Motor -->
+            <div class="upgrade-card">
+              <div class="upgrade-details">
+                <div class="upgrade-name">⚡ Efficient Motor <span class="lvl" id="lvl-motor">Lvl 1</span></div>
+                <div class="upgrade-desc">Decreases battery consumption per move.</div>
+              </div>
+              <button class="btn-buy" id="buy-motor">Upgrade <span class="price">💰 50</span></button>
+            </div>
+
+            <!-- Upgrade 3: Cargo hold -->
+            <div class="upgrade-card">
+              <div class="upgrade-details">
+                <div class="upgrade-name">📦 Expanded Tank <span class="lvl" id="lvl-cargo">Lvl 1</span></div>
+                <div class="upgrade-desc">Increases storage capacity. Current: <span id="val-cargo-cur">5</span> slots.</div>
+              </div>
+              <button class="btn-buy" id="buy-cargo">Upgrade <span class="price">💰 60</span></button>
+            </div>
+
+            <!-- Upgrade 4: Solar Panels -->
+            <div class="upgrade-card">
+              <div class="upgrade-details">
+                <div class="upgrade-name">☀️ Solar Panel Array <span class="lvl" id="lvl-solar">Lvl 0</span></div>
+                <div class="upgrade-desc">Passively recharge 0.4 units/s in solar regions.</div>
+              </div>
+              <button class="btn-buy" id="buy-solar">Upgrade <span class="price">💰 80</span></button>
+            </div>
+
+            <!-- Upgrade 5: Hazard Containment -->
+            <div class="upgrade-card">
+              <div class="upgrade-details">
+                <div class="upgrade-name">☢️ Hazard Containment <span class="lvl" id="lvl-hazard">Locked</span></div>
+                <div class="upgrade-desc">Allows cleaning toxic and chemical waste spills.</div>
+              </div>
+              <button class="btn-buy" id="buy-hazard">Unlock <span class="price">💰 100</span></button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+    </section>
+  </main>
+
+  <!-- Educational Fact Ticker at bottom -->
+  <footer>
+    <div class="fact-ticker">
+      <span class="label">Eco Fact</span>
+      <span id="ticker-fact-text">Did you know? Recycling one glass bottle saves enough energy to power a 100W light bulb for four hours.</span>
+    </div>
+    <div class="copyright">
+      Eco-Vacuum Challenge © 2026 - Interactive Sustainability & AI Algorithm Simulator
+    </div>
+  </footer>
+
+  <!-- MODAL: HELP / TUTORIAL -->
+  <div class="modal-overlay" id="modal-help">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2>🔰 Eco-Vacuum Challenge Tutorial</h2>
+      </div>
+      <div class="modal-body">
+        <p>Welcome to the <strong>Eco-Vacuum Challenge</strong>! You are operating a smart robotic vacuum designed to clean polluted rooms while minimizing battery consumption and sorting waste correctly.</p>
+        
+        <strong style="color: var(--text-primary);">🎮 Control Modes:</strong>
+        <ul class="help-list">
+          <li><strong>Keyboard Mode</strong>: Drive the robot manually using <strong>WASD</strong> or <strong>Arrow Keys</strong>. Move over waste to pick it up.</li>
+          <li><strong>AI Mode</strong>: Watch the robot make decisions automatically! Adjust heuristic sliders in the <strong>AI Brain</strong> tab to prioritize target sorting, battery charging, or quick cleaning.</li>
+        </ul>
+
+        <strong style="color: var(--text-primary);">♻ Recycling Rules:</strong>
+        <ul class="help-list">
+          <li>Collect waste until your <strong>Cargo hold</strong> is full.</li>
+          <li>Head to the <strong>Recycling Station (Bin Icons)</strong> to dump and sort waste. Waste will be automatically matched to their correct bin type for Eco-Points.</li>
+          <li>Waste Types: Organic (green), Paper (blue), Plastic (yellow), Electronic (grey/cyan), and Hazardous (red, requires upgrade!).</li>
+        </ul>
+
+        <strong style="color: var(--text-primary);">🔋 Energy Management:</strong>
+        <ul class="help-list">
+          <li>Every move drains battery. Standard clean uses suction power.</li>
+          <li>Stand on the **Charging Station (Bolt Icon)** to recharge. AI mode will automatically seek charging when battery runs low.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="btn-close-help">Let's Clean!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LEVEL SELECTION -->
+  <div class="modal-overlay" id="modal-level-select">
+    <div class="modal-card glass-panel" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2>🗺 Level Selection</h2>
+      </div>
+      <div class="modal-body">
+        <p>Select a room to clean. Each level has different floor layouts, waste distributions, and charging station distances.</p>
+        <div class="level-select-grid" id="level-grid-container">
+          <!-- Level cards injected here by JS -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-close-level-select">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: QUIZ / POP-UP CARD -->
+  <div class="modal-overlay" id="modal-quiz">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2 style="color: var(--color-charge);">💡 Smart Recycling Quiz</h2>
+      </div>
+      <div class="modal-body">
+        <p id="quiz-question">Question text here?</p>
+        <div class="quiz-options" id="quiz-options-container">
+          <!-- Quiz options injected here -->
+        </div>
+        <div class="quiz-fact-box" id="quiz-fact-box">
+          <strong>🌿 Sustainability Insight:</strong> <span id="quiz-fact-text">Interesting fact related to the question goes here...</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="btn-next-quiz" style="display: none;">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GAME OVER / STALL -->
+  <div class="modal-overlay" id="modal-gameover">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2 class="danger-text">💀 Vacuum Battery Depleted!</h2>
+      </div>
+      <div class="modal-body">
+        <p>The robot ran out of battery in the middle of cleaning and shut down! You must manage battery consumption more carefully next time, or upgrade its capacity.</p>
+        <div style="background: hsla(222, 47%, 5%, 0.4); padding: 16px; border-radius: var(--border-radius-md); border: 1px solid var(--panel-border);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <span>Score Achieved:</span>
+            <strong style="color: var(--color-accent);" id="gameover-score">0</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span>Total Points Remaining:</span>
+            <strong style="color: var(--color-charge);" id="gameover-points">0</strong>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="btn-restart-gameover">Try Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LEVEL COMPLETE -->
+  <div class="modal-overlay" id="modal-complete">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2 class="success-text">🏆 Level Fully Cleaned!</h2>
+      </div>
+      <div class="modal-body">
+        <p>Awesome work! The environment is spotless and all waste has been collected and sorted. You've earned bonus Eco-Points for energy efficiency!</p>
+        <div style="background: hsla(222, 47%, 5%, 0.4); padding: 16px; border-radius: var(--border-radius-md); border: 1px solid var(--panel-border);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <span>Level Score:</span>
+            <strong style="color: var(--color-accent);" id="complete-score">0</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <span>Energy Leftover Bonus:</span>
+            <strong style="color: var(--color-battery);" id="complete-battery-bonus">+30</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--panel-border); padding-top: 8px; margin-top: 8px;">
+            <span>Total Eco-Points Earned:</span>
+            <strong style="color: var(--color-charge);" id="complete-points">+150</strong>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-shop-complete">Visit Shop</button>
+        <button class="btn-primary" id="btn-next-level">Next Level</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Include JavaScript Scripts -->
+  <script src="audio.js"></script>
+  <script src="ai.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
